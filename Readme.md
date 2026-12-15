@@ -64,7 +64,7 @@ flowchart LR
 
 ## Lancement avec Docker (recommandé)
 
-Prérequis : Docker Desktop et une clé API OpenAI.
+Prérequis : Docker Desktop et une clé API OpenRouter (l'API IA est compatible avec le format OpenAI).
 
 1. Cloner le dépôt :
 
@@ -76,12 +76,14 @@ Prérequis : Docker Desktop et une clé API OpenAI.
 2. Créer le fichier `.env` à la racine, à partir de `.env.example` :
 
    ```
-   OPENAI_API_KEY=votre_cle_openai
+   OPENAI_API_KEY=votre_cle_openrouter
+   OPENAI_BASE_URL=https://openrouter.ai/api/v1
+   OPENAI_MODEL=openai/gpt-4o-mini
    TELEGRAM_BOT_TOKEN=
    DISCORD_BOT_TOKEN=
    ```
 
-   Les tokens Telegram et Discord sont optionnels : sans eux, ces deux clients sont simplement désactivés.
+   Les tokens Telegram et Discord sont optionnels : sans eux, ces deux clients sont simplement désactivés. L'URL et le modèle OpenRouter ci-dessus sont les valeurs par défaut.
 
 3. Construire et démarrer :
 
@@ -92,9 +94,9 @@ Prérequis : Docker Desktop et une clé API OpenAI.
    Le premier démarrage prend quelques minutes. Certains services redémarrent tant que le Config Service n'est pas prêt, c'est normal.
 
 4. Ouvrir :
-   - Application : http://localhost:4200
-   - Eureka : http://localhost:8761
-   - API via la Gateway : http://localhost:8888/customer-service/api/customers
+    - Application : http://localhost:4200
+    - Eureka : http://localhost:8761
+    - API via la Gateway : http://localhost:8888/customer-service/api/customers
 
 5. Arrêter :
 
@@ -104,24 +106,20 @@ Prérequis : Docker Desktop et une clé API OpenAI.
 
 ## Lancement en local (sans Docker)
 
-Prérequis : JDK 17, Node.js 22 (ou 20.19+), Angular CLI.
+Prérequis : JDK 17 ou supérieur, Maven 3.9+, Node.js 22 et npm. Docker Desktop doit être démarré pour le lancement Docker.
 
-Démarrer dans cet ordre, en attendant que chaque service soit prêt :
+Démarrer les services techniques et métiers dans l'ordre ci-dessous. Depuis le dossier racine, le script PowerShell ouvre une fenêtre par service et attend que le port de chaque service soit disponible. Customer-Service et EBank-Service démarrent en parallèle :
 
-1. `discovery-service`
-2. `config-service`
-3. `customer-service` et `ebank-service`
-4. `gateway-service`
-5. `ebank-bot` (avec la variable d'environnement `OPENAI_API_KEY`)
-6. Frontend :
+1. Copie `.env.example` vers `.env` et renseigne `OPENAI_API_KEY`. Si la variable n'est pas dans `.env` ni dans l'environnement Windows, le script la demande sans l'afficher.
+2. Depuis PowerShell, à la racine du dépôt :
 
    ```bash
-   cd ebank-frontend
-   npm install
-   ng serve
+   .\start-all.ps1
    ```
 
-Le bot se connecte aux serveurs MCP au démarrage : il doit être lancé après `customer-service` et `ebank-service`, et redémarré si l'un d'eux est relancé.
+Le script démarre Discovery (8761), Config (9999), Customer-Service (8081) et EBank-Service (8082) en parallèle, Gateway (8888), EbankBot (8083), puis Angular (4200). Les variables configurées uniquement dans une Run Configuration IntelliJ ne sont accessibles que lorsque tu lances le bot depuis IntelliJ; le script PowerShell ne peut pas les lire. Le bot se connecte aux serveurs MCP au démarrage : relance-le si un service MCP redémarre.
+
+Si tu préfères démarrer manuellement, lance `mvn spring-boot:run` dans chaque dossier backend, dans le même ordre, puis `npm install` et `npm run start -- --host 0.0.0.0` dans `ebank-frontend`.
 
 ## URLs utiles
 

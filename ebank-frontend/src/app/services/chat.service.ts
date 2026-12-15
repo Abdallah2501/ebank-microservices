@@ -14,27 +14,46 @@ export class ChatService {
       (async () => {
         try {
           const response = await fetch(`${this.url}?${params}`, { signal: controller.signal });
-          if (!response.ok || !response.body) {
-            throw new Error(`HTTP ${response.status}`);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}`);
           }
+          if (!response.body) throw new Error('La réponse du chatbot ne contient pas de flux.');
           const reader = response.body.getReader();
           const decoder = new TextDecoder();
           let buffer = '';
 
+          const emitEvent = (event: string) => {
+            const data = event
+              .split(/\r?\n/)
+              .filter((line) => line.startsWith('data:'))
+              .map((line) => line.slice(5).trimStart())
+              .join('\n');
+            if (!data) return;
+
+            const payload: unknown = JSON.parse(data);
+            if (
+              typeof payload === 'object' &&
+              payload !== null &&
+              't' in payload &&
+              typeof payload.t === 'string'
+            ) {
+              subscriber.next(payload.t);
+            } else {
+              throw new Error('Format de réponse du chatbot inattendu.');
+            }
+          };
+
           while (true) {
             const { done, value } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
-            const events = buffer.split('\n\n');
-            buffer = events.pop() ?? '';
-            for (const event of events) {
-              for (const line of event.split('\n')) {
-                if (line.startsWith('data:')) {
-                  const json = line.slice(5).trim();
-                  if (json) subscriber.next(JSON.parse(json).t);
-                }
-              }
+            if (done) {
+              buffer += decoder.decode();
+              if (buffer.trim()) emitEvent(buffer);
+              break;
             }
+            buffer += decoder.decode(value, { stream: true });
+            const events = buffer.split(/\r?\n\r?\n/);
+            buffer = events.pop() ?? '';
+            for (const event of events) emitEvent(event);
           }
           subscriber.complete();
         } catch (e) {

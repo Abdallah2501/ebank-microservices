@@ -39,8 +39,9 @@ export class Chat {
 
     this.chatService.stream(question).subscribe({
       next: (chunk) => this.appendToLast(chunk),
-      error: () => {
-        this.appendToLast('\n\n*Erreur : impossible de joindre le chatbot.*');
+      error: (error: unknown) => {
+        const detail = error instanceof Error ? error.message : 'erreur inconnue';
+        this.appendToLast(`\n\n*Erreur du chatbot : ${detail}*`);
         this.sending.set(false);
       },
       complete: () => this.sending.set(false),

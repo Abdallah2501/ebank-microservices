@@ -9,6 +9,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -61,11 +62,20 @@ public class TelegramBot implements ApplicationRunner {
                     Number chatId = (Number) ((Map<String, Object>) message.get("chat")).get("id");
                     String text = (String) message.get("text");
 
-                    String answer = chatClient.prompt()
-                            .user(text)
-                            .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, "telegram-" + chatId))
-                            .call()
-                            .content();
+                    String answer;
+                    try {
+                        answer = chatClient.prompt()
+                                .user(text)
+                                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, "telegram-" + chatId))
+                                .call()
+                                .content();
+                        if (answer == null || answer.isBlank()) {
+                            answer = "Je n'ai pas reçu de réponse. Réessaie dans un instant.";
+                        }
+                    } catch (Exception e) {
+                        log.warn("Échec de la réponse Telegram ({})", e.getClass().getSimpleName());
+                        answer = "Désolé, je ne peux pas répondre pour le moment. Réessaie dans un instant.";
+                    }
 
                     http.post()
                             .uri(base + "/sendMessage")
@@ -75,7 +85,18 @@ public class TelegramBot implements ApplicationRunner {
                             .toBodilessEntity();
                 }
             } catch (Exception e) {
-                log.warn("Telegram : erreur {}", e.toString());
+                if (e instanceof RestClientResponseException responseError) {
+                    int status = responseError.getStatusCode().value();
+                    if (status == 409) {
+                        log.error("Telegram HTTP 409 : un autre poller utilise ce bot ou un webhook est actif");
+                    } else if (status == 401) {
+                        log.error("Telegram HTTP 401 : le token du bot est invalide");
+                    } else {
+                        log.warn("Échec de l'appel Telegram (HTTP {})", status);
+                    }
+                } else {
+                    log.warn("Échec de la connexion Telegram ({})", e.getClass().getSimpleName());
+                }
                 try { Thread.sleep(3000); } catch (InterruptedException ie) { return; }
             }
         }
