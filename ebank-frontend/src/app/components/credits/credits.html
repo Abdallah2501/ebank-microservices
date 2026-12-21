@@ -1,0 +1,56 @@
+<section>
+  <h2>Demandes de crédit</h2>
+  <p role="status">{{ message() }}</p>
+  @if (auth.has('client')) {
+    <form (ngSubmit)="submit()">
+      <label>Montant (MAD) <input type="number" name="amount" [(ngModel)]="amount" min="1" required></label>
+      <label>Durée (mois) <input type="number" name="months" [(ngModel)]="months" min="1" max="360" required></label>
+      <button>Déposer une demande</button>
+    </form>
+    <button (click)="link()">Associer Telegram</button>
+    <button (click)="load()">Actualiser mes demandes</button>
+  }
+  @if (auth.has('conseiller')) {
+    <h3>Tableau de bord conseiller</h3>
+    <label>Du <input type="date" [(ngModel)]="from"></label>
+    <label>Au <input type="date" [(ngModel)]="to"></label>
+    <button (click)="refreshDashboard()">Filtrer</button>
+    @if (dashboard(); as d) {
+      <p>En attente {{d.pending}} · Acceptées {{d.accepted}} · Refusées {{d.refused}} · Délai moyen {{d.averageSeconds | number:'1.0-0'}} s</p>
+    }
+    <h3>Opérations bancaires par compte et par jour (UTC)</h3>
+    <form (ngSubmit)="recordOperation()">
+      <label>Compte
+        <select name="account" [(ngModel)]="accountId" required>
+          <option value="">Choisir un compte</option>
+          @for (account of accounts(); track account.accountId) {
+            <option [value]="account.accountId">{{accountLabel(account)}}</option>
+          }
+        </select>
+      </label>
+      <label>Type
+        <select name="type" [(ngModel)]="operationType">
+          <option value="CREDIT">Crédit</option><option value="DEBIT">Débit</option>
+        </select>
+      </label>
+      <label>Montant <input name="operationAmount" type="number" [(ngModel)]="operationAmount" min="0.01" step="0.01" required></label>
+      <button [disabled]="!accountId">Enregistrer l’opération</button>
+    </form>
+    @for (item of stats() | keyvalue; track item.key) {
+      <p>{{item.key}} · {{item.value.count}} opérations · Débits {{item.value.debits}} · Crédits {{item.value.credits}}</p>
+    } @empty { <p>Aucune opération.</p> }
+  }
+  <h3>Demandes</h3>
+  @for (r of rows(); track r.reference) {
+    <article>
+      <p><strong>{{r.customerName ?? 'Client inconnu'}}</strong> · {{r.amount}} MAD · {{r.months}} mois · {{r.channel}} · {{r.status}}</p>
+      <small>Référence {{r.reference}}</small>
+      @if (r.reason) { <p>Motif {{r.reason}}</p> }
+      @if (auth.has('conseiller') && r.status === 'En attente') {
+        <label>Motif de décision <input [(ngModel)]="reasons[r.reference]" placeholder="Saisir un motif"></label>
+        <button [disabled]="!(reasons[r.reference] ?? '').trim()" (click)="decide(r.reference,'Acceptée')">Accepter</button>
+        <button [disabled]="!(reasons[r.reference] ?? '').trim()" (click)="decide(r.reference,'Refusée')">Refuser</button>
+      }
+    </article>
+  } @empty { <p>Aucune demande.</p> }
+</section>

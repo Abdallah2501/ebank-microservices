@@ -1,5 +1,34 @@
 # E-Bank Microservices — Architecture microservices et agentique
 
+## Suite V2 — crédits, sécurité et analyse
+
+Docker Desktop doit être démarré. Copiez `.env.example` vers `.env` si nécessaire et renseignez `OPENAI_API_KEY`, `TELEGRAM_BOT_TOKEN` et un secret aléatoire pour `TELEGRAM_SERVICE_SECRET` (32 octets ou plus). Le secret est partagé uniquement entre le bot et le service crédit. `DISCORD_BOT_TOKEN` reste facultatif.
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+Ouvrez http://localhost:4200 et connectez-vous avec Keycloak. Le serveur Keycloak est accessible sur http://localhost:8180. Les comptes suivants sont réservés à la démonstration locale.
+
+| Utilisateur | Mot de passe | Rôle |
+|---|---|---|
+| client1 | ClientDemo123! | client |
+| client2 | ClientDemo123! | client |
+| conseiller | ConseilDemo123! | conseiller |
+
+### Démonstration
+
+1. Connectez-vous comme client1. Déposez une demande dans Angular et confirmez. Notez sa référence.
+2. Cliquez sur « Associer Telegram » et envoyez `/lier CODE` au bot en conversation privée avant expiration du code.
+3. Envoyez `/credit`, puis le montant et la durée en mois. Vérifiez le récapitulatif. Sans `/confirmer`, aucune demande n’est créée. Confirmez pour obtenir la seconde référence. `/annuler` abandonne le brouillon.
+4. Utilisez `/statut` pour consulter les demandes du client lié.
+5. Connectez-vous comme conseiller. Retrouvez les deux demandes, saisissez un motif et traitez celle de Telegram. Le tableau de bord se rafraîchit toutes les cinq secondes et filtre sur la date de dépôt.
+6. Connectez-vous comme client2. Un appel à `GET /credit-service/api/credits/{reference}` via la Gateway avec son jeton doit retourner 403 pour une demande de client1. Les routes de décision et de tableau de bord sont réservées au conseiller.
+7. Pour alimenter les statistiques Kafka, le conseiller peut envoyer un `POST /ebank-service/api/operations` à la Gateway avec son jeton et un JSON contenant `accountId`, `type` (`DEBIT` ou `CREDIT`) et `amount`. Les agrégats apparaissent par compte et jour UTC.
+
+Le schéma des parcours est dans [docs/architecture-credit.md](docs/architecture-credit.md). Les données du crédit et les événements Kafka utilisent des volumes Docker. Les autres bases historiques restent en mémoire. La configuration Keycloak de démonstration et Kafka en mode local doivent être durcies pour un déploiement réel.
+
 Projet pratique du cours **Architecture Microservices et Agentique** (Pr. Mohamed Youssfi).
 
 Une banque en ligne découpée en microservices **Spring Cloud**, pilotée par un **agent IA** (Spring AI + MCP) accessible depuis une application **Angular 21**, Telegram et Discord, et déployable avec **Docker Compose**.
@@ -81,9 +110,10 @@ Prérequis : Docker Desktop et une clé API OpenRouter (l'API IA est compatible 
    OPENAI_MODEL=openai/gpt-4o-mini
    TELEGRAM_BOT_TOKEN=
    DISCORD_BOT_TOKEN=
+   TELEGRAM_SERVICE_SECRET=remplacer_par_un_secret_aleatoire
    ```
 
-   Les tokens Telegram et Discord sont optionnels : sans eux, ces deux clients sont simplement désactivés. L'URL et le modèle OpenRouter ci-dessus sont les valeurs par défaut.
+   Le token Telegram est nécessaire pour le dépôt de crédit par Telegram. Le token Discord reste facultatif. L'URL et le modèle OpenRouter ci-dessus sont les valeurs par défaut.
 
 3. Construire et démarrer :
 
@@ -91,7 +121,7 @@ Prérequis : Docker Desktop et une clé API OpenRouter (l'API IA est compatible 
    docker compose up --build
    ```
 
-   Le premier démarrage prend quelques minutes. Certains services redémarrent tant que le Config Service n'est pas prêt, c'est normal.
+Le premier démarrage prend quelques minutes. Compose attend que les services principaux soient prêts.
 
 4. Ouvrir :
     - Application : http://localhost:4200
@@ -120,6 +150,20 @@ Démarrer les services techniques et métiers dans l'ordre ci-dessous. Depuis le
 Le script démarre Discovery (8761), Config (9999), Customer-Service (8081) et EBank-Service (8082) en parallèle, Gateway (8888), EbankBot (8083), puis Angular (4200). Les variables configurées uniquement dans une Run Configuration IntelliJ ne sont accessibles que lorsque tu lances le bot depuis IntelliJ; le script PowerShell ne peut pas les lire. Le bot se connecte aux serveurs MCP au démarrage : relance-le si un service MCP redémarre.
 
 Si tu préfères démarrer manuellement, lance `mvn spring-boot:run` dans chaque dossier backend, dans le même ordre, puis `npm install` et `npm run start -- --host 0.0.0.0` dans `ebank-frontend`.
+
+## Comptes clients pour les demandes de crédit
+
+Sur http://localhost:4200, connecte-toi avec l’un des comptes de démonstration suivants dans Keycloak.
+
+| Client bancaire | Identifiant | Mot de passe |
+|---|---|---|
+| Abdallah (1) | `abdallah` | `ClientDemo123!` |
+| Sara (2) | `sara` | `ClientDemo123!` |
+| Youssef (3) | `youssef` | `ClientDemo123!` |
+
+Chaque compte porte le rôle `client` et l’identifiant bancaire correspondant. Les demandes restent associées à l’identité Keycloak qui les a déposées. Le conseiller peut les consulter dans le tableau de bord.
+
+Pour un nouveau volume Keycloak, les comptes sont importés au démarrage. Si le volume existe déjà, lance `.\sync-keycloak-clients.ps1` depuis la racine avec Docker Desktop démarré. Le script conserve le volume, arrête brièvement Keycloak et supprime son administrateur temporaire après la synchronisation. Les mots de passe de démonstration sont réservés au développement.
 
 ## URLs utiles
 

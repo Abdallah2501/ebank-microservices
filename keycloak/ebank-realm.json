@@ -1,0 +1,20 @@
+{
+  "realm": "ebank",
+  "enabled": true,
+  "roles": {"realm": [{"name":"client"},{"name":"conseiller"}]},
+  "clients": [{
+    "clientId":"ebank-angular", "enabled":true, "publicClient":true,
+    "standardFlowEnabled":true, "directAccessGrantsEnabled":false,
+    "redirectUris":["http://localhost:4200/*"], "webOrigins":["http://localhost:4200"],
+    "attributes":{"pkce.code.challenge.method":"S256"},
+    "protocolMappers":[{"name":"customer-id","protocol":"openid-connect","protocolMapper":"oidc-usermodel-attribute-mapper","consentRequired":false,"config":{"user.attribute":"customer_id","claim.name":"customer_id","jsonType.label":"String","id.token.claim":"true","access.token.claim":"true","userinfo.token.claim":"true","multivalued":"false"}}]
+  }],
+  "users":[
+    {"username":"abdallah","firstName":"Abdallah","lastName":"Demo","enabled":true,"email":"abdallah@gmail.com","emailVerified":true,"attributes":{"customer_id":["1"]},"credentials":[{"type":"password","value":"ClientDemo123!","temporary":false}],"realmRoles":["client"]},
+    {"username":"sara","firstName":"Sara","lastName":"Demo","enabled":true,"email":"sara@gmail.com","emailVerified":true,"attributes":{"customer_id":["2"]},"credentials":[{"type":"password","value":"ClientDemo123!","temporary":false}],"realmRoles":["client"]},
+    {"username":"youssef","firstName":"Youssef","lastName":"Demo","enabled":true,"email":"youssef@gmail.com","emailVerified":true,"attributes":{"customer_id":["3"]},"credentials":[{"type":"password","value":"ClientDemo123!","temporary":false}],"realmRoles":["client"]},
+    {"username":"client1","firstName":"Client","lastName":"Un","enabled":true,"email":"client1@example.test","emailVerified":true,"credentials":[{"type":"password","value":"ClientDemo123!","temporary":false}],"realmRoles":["client"]},
+    {"username":"client2","firstName":"Client","lastName":"Deux","enabled":true,"email":"client2@example.test","emailVerified":true,"credentials":[{"type":"password","value":"ClientDemo123!","temporary":false}],"realmRoles":["client"]},
+    {"username":"conseiller","firstName":"Conseiller","lastName":"Demo","enabled":true,"email":"conseiller@example.test","emailVerified":true,"credentials":[{"type":"password","value":"ConseilDemo123!","temporary":false}],"realmRoles":["conseiller"]}
+  ]
+}

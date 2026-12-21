@@ -1,8 +1,10 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { AuthService } from './auth.service';
 import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class ChatService {
+  private auth = inject(AuthService);
   private url = 'http://localhost:8888/ebank-bot/chat/stream';
   readonly conversationId = crypto.randomUUID();
 
@@ -13,7 +15,9 @@ export class ChatService {
 
       (async () => {
         try {
-          const response = await fetch(`${this.url}?${params}`, { signal: controller.signal });
+          const response = await fetch(`${this.url}?${params}`, {
+            signal: controller.signal, headers: { Authorization: await this.auth.authorization() }
+          });
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}`);
           }

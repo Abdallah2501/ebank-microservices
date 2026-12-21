@@ -3,6 +3,7 @@ package ma.emsi.ebank.ebankbot.telegram;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -23,12 +24,16 @@ public class TelegramBot implements ApplicationRunner {
 
     private final ChatClient chatClient;
     private final RestClient http = RestClient.create();
+    private final CreditConversation credit;
 
     @Value("${telegram.bot-token:}")
     private String token;
 
-    public TelegramBot(ChatClient chatClient) {
-        this.chatClient = chatClient;
+    public TelegramBot(ChatModel chatModel, CreditConversation credit) {
+        this.chatClient = ChatClient.builder(chatModel)
+                .defaultSystem("Tu aides à comprendre les services E-Bank. Pour déposer un crédit utilise /credit. Ne donne aucune donnée bancaire privée.")
+                .build();
+        this.credit = credit;
     }
 
     @Override
@@ -61,10 +66,11 @@ public class TelegramBot implements ApplicationRunner {
 
                     Number chatId = (Number) ((Map<String, Object>) message.get("chat")).get("id");
                     String text = (String) message.get("text");
+                    if (!"private".equals(((Map<String,Object>) message.get("chat")).get("type"))) continue;
 
-                    String answer;
+                    String answer = credit.handle(chatId.toString(), text);
                     try {
-                        answer = chatClient.prompt()
+                        if (answer == null) answer = chatClient.prompt()
                                 .user(text)
                                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, "telegram-" + chatId))
                                 .call()

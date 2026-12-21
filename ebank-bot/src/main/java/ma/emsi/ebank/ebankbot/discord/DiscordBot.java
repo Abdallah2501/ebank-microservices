@@ -8,6 +8,7 @@ import net.dv8tion.jda.api.requests.GatewayIntent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -23,8 +24,10 @@ public class DiscordBot extends ListenerAdapter implements ApplicationRunner {
     @Value("${discord.bot-token:}")
     private String token;
 
-    public DiscordBot(ChatClient chatClient) {
-        this.chatClient = chatClient;
+    public DiscordBot(ChatModel chatModel) {
+        this.chatClient = ChatClient.builder(chatModel)
+                .defaultSystem("Tu aides à comprendre les services E-Bank. Ne donne aucune donnée bancaire privée.")
+                .build();
     }
 
     @Override

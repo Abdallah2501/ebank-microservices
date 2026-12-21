@@ -2,14 +2,21 @@
 
 <main class="container">
   <h1>E-Bank</h1>
-
+  @if (!auth.roles().length) {
+    <button (click)="auth.login()">Connexion avec Keycloak</button>
+  } @else {
+  <button (click)="auth.logout()">Déconnexion</button>
   <nav>
-    <button [class.active]="tab() === 'accounts'" (click)="tab.set('accounts')">Comptes</button>
-    <button [class.active]="tab() === 'new'" (click)="tab.set('new')">Nouveau compte</button>
-    <button [class.active]="tab() === 'chat'" (click)="tab.set('chat')">Chatbot</button>
+    <button [class.active]="tab() === 'credits'" (click)="tab.set('credits')">Crédits et tableaux de bord</button>
+    @if (auth.has('conseiller')) {
+      <button [class.active]="tab() === 'accounts'" (click)="tab.set('accounts')">Comptes</button>
+      <button [class.active]="tab() === 'new'" (click)="tab.set('new')">Nouveau compte</button>
+      <button [class.active]="tab() === 'chat'" (click)="tab.set('chat')">Chatbot</button>
+    }
   </nav>
-
-  <app-accounts [hidden]="tab() !== 'accounts'" />
-  <app-new-account [hidden]="tab() !== 'new'" />
-  <app-chat [hidden]="tab() !== 'chat'" />
+  @if (tab() === 'credits') { <app-credits /> }
+  @if (auth.has('conseiller') && tab() === 'accounts') { <app-accounts /> }
+  @if (auth.has('conseiller') && tab() === 'new') { <app-new-account /> }
+  @if (auth.has('conseiller') && tab() === 'chat') { <app-chat /> }
+  }
 </main>
