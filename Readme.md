@@ -15,7 +15,26 @@ Ouvrez http://localhost:4200 et connectez-vous avec Keycloak. Le serveur Keycloa
 |---|---|---|
 | client1 | ClientDemo123! | client |
 | client2 | ClientDemo123! | client |
+| abdallah | ClientDemo123! | client bancaire Abdallah (1) |
+| sara | ClientDemo123! | client bancaire Sara (2) |
+| youssef | ClientDemo123! | client bancaire Youssef (3) |
 | conseiller | ConseilDemo123! | conseiller |
+
+Pour un volume Keycloak déjà créé, lancez `.\sync-keycloak-clients.ps1` depuis PowerShell pour ajouter les trois clients sans supprimer les utilisateurs existants.
+
+### Demandes de débit et interface
+
+Dans Angular, ouvrez **Demandes de débit** avec un compte client bancaire. Sélectionnez un de vos comptes, saisissez le montant et envoyez la demande. L’historique affiche son statut.
+
+Le conseiller retrouve les demandes dans le même menu. Il saisit un motif pour accepter ou refuser. Une acceptation débite le compte si le solde est suffisant.
+
+L’interface comprend une navigation latérale responsive, des indicateurs de crédit, des cartes de demandes et des formulaires adaptés aux écrans mobiles. Les comptes et demandes de débit sont conservés dans le volume Docker `bank-data`.
+
+### Accès conseiller aux bots
+
+Dans le tableau de bord conseiller, cliquez sur **Associer Telegram conseiller** ou **Associer Discord conseiller**. Envoyez `/conseiller CODE` au bot en privé avant expiration du code (5 minutes). L’accès associé dure une heure.
+
+Les commandes privées `/clients`, `/comptes` et `/epargne` permettent de consulter les listes correspondantes. Sur Telegram, `/deconnexion` retire l’accès conseiller.
 
 ### Démonstration
 
@@ -27,7 +46,7 @@ Ouvrez http://localhost:4200 et connectez-vous avec Keycloak. Le serveur Keycloa
 6. Connectez-vous comme client2. Un appel à `GET /credit-service/api/credits/{reference}` via la Gateway avec son jeton doit retourner 403 pour une demande de client1. Les routes de décision et de tableau de bord sont réservées au conseiller.
 7. Pour alimenter les statistiques Kafka, le conseiller peut envoyer un `POST /ebank-service/api/operations` à la Gateway avec son jeton et un JSON contenant `accountId`, `type` (`DEBIT` ou `CREDIT`) et `amount`. Les agrégats apparaissent par compte et jour UTC.
 
-Le schéma des parcours est dans [docs/architecture-credit.md](docs/architecture-credit.md). Les données du crédit et les événements Kafka utilisent des volumes Docker. Les autres bases historiques restent en mémoire. La configuration Keycloak de démonstration et Kafka en mode local doivent être durcies pour un déploiement réel.
+Le schéma des parcours est dans [docs/architecture-credit.md](docs/architecture-credit.md). Les données du crédit, les comptes bancaires et les événements Kafka utilisent des volumes Docker. Le service client utilise une base en mémoire. La configuration Keycloak de démonstration et Kafka en mode local doivent être durcies pour un déploiement réel.
 
 Projet pratique du cours **Architecture Microservices et Agentique** (Pr. Mohamed Youssfi).
 
@@ -72,6 +91,10 @@ flowchart LR
 | `gateway-service` | 8888 | Point d'entrée unique, routage dynamique via Eureka, CORS |
 | `ebank-bot` | 8083 | Agent IA (Spring AI, OpenAI, mémoire de conversation, client MCP, Telegram, Discord) |
 | `ebank-frontend` | 4200 | Application Angular 21 |
+| `credit-service` | 8084 | Demandes de crédit et liaison des bots |
+| `analytics-service` | 8085 | Agrégats des opérations Kafka |
+| Keycloak | 8180 | Authentification et rôles |
+| Kafka | 9092 | Événements des opérations |
 
 ## Technologies
 
