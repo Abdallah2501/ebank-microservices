@@ -11,6 +11,8 @@
     <button (click)="load()">Actualiser mes demandes</button>
   }
   @if (auth.has('conseiller')) {
+    <button (click)="linkAdvisor()">Associer Telegram conseiller</button>
+    <button (click)="linkDiscordAdvisor()">Associer Discord conseiller</button>
     <h3>Tableau de bord conseiller</h3>
     <label>Du <input type="date" [(ngModel)]="from"></label>
     <label>Au <input type="date" [(ngModel)]="to"></label>

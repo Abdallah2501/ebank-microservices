@@ -53,6 +53,12 @@ export class Credits implements OnDestroy {
   link() {
     this.api.link().subscribe({next:r=>this.message.set('Envoie en privé au bot Telegram /lier '+r.code+' dans les 5 minutes.'),error:this.error});
   }
+  linkAdvisor() {
+    this.api.advisorLink().subscribe({next:r=>this.message.set('Envoie en privé au bot Telegram /conseiller '+r.code+' dans les 5 minutes. Accès valable 1 heure.'),error:this.error});
+  }
+  linkDiscordAdvisor() {
+    this.api.advisorLink().subscribe({next:r=>this.message.set('Envoie en message privé au bot Discord /conseiller '+r.code+' dans les 5 minutes. Accès valable 1 heure.'),error:this.error});
+  }
   decide(ref:string,status:string) {
     const reason=this.reasons[ref]?.trim();
     if (!reason) return;

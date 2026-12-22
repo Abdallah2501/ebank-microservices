@@ -66,4 +66,8 @@ public class CreditController {
         identities.remember(jwt);
         return Map.of("code",tokens.issue(jwt.getSubject(),"link",0,0));
     }
+    @PostMapping("/telegram-advisor-link") @PreAuthorize("hasRole('conseiller')")
+    public Map<String,String> advisorLink(@AuthenticationPrincipal Jwt jwt) {
+        return Map.of("code",tokens.issue(jwt.getSubject(),"advisor-link",0,0));
+    }
 }

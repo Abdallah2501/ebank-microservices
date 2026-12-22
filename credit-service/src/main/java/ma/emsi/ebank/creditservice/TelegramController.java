@@ -11,8 +11,9 @@ import java.util.*;
 public class TelegramController {
     private final TokenStore tokens;
     private final TelegramLinks links;
+    private final TelegramAdvisorLinks advisors;
     @Value("$"+"{TELEGRAM_SERVICE_SECRET:}") private String secret;
-    public TelegramController(TokenStore t, TelegramLinks l) { tokens=t; links=l; }
+    public TelegramController(TokenStore t, TelegramLinks l, TelegramAdvisorLinks a) { tokens=t; links=l; advisors=a; }
     private void check(String supplied) {
         if (secret.isBlank() || !MessageDigest.isEqual(secret.getBytes(StandardCharsets.UTF_8),
                 supplied.getBytes(StandardCharsets.UTF_8))) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -21,6 +22,17 @@ public class TelegramController {
     @PostMapping("/link") public void link(@RequestHeader("X-Service-Secret") String key, @RequestBody Input i) {
         check(key); var e=tokens.consume(i.code(),"link");
         links.save(new TelegramLink(i.chatId(),e.subject()));
+    }
+    @PostMapping("/advisor-link") public void advisorLink(@RequestHeader("X-Service-Secret") String key, @RequestBody Input i) {
+        check(key); var e=tokens.consume(i.code(),"advisor-link");
+        advisors.save(new TelegramAdvisorLink(i.chatId(),e.subject()));
+    }
+    @PostMapping("/advisor-check") public Map<String,Boolean> advisorCheck(@RequestHeader("X-Service-Secret") String key, @RequestBody Input i) {
+        check(key); return Map.of("authorized",advisors.findById(i.chatId())
+            .map(a -> a.expiresAt != null && a.expiresAt.isAfter(java.time.Instant.now())).orElse(false));
+    }
+    @PostMapping("/advisor-unlink") public void advisorUnlink(@RequestHeader("X-Service-Secret") String key, @RequestBody Input i) {
+        check(key); advisors.deleteById(i.chatId());
     }
     private String subject(String chat) {
         return links.findById(chat).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,

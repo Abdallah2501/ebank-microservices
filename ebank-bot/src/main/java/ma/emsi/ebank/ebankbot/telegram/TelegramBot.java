@@ -25,15 +25,17 @@ public class TelegramBot implements ApplicationRunner {
     private final ChatClient chatClient;
     private final RestClient http = RestClient.create();
     private final CreditConversation credit;
+    private final AdvisorQueries advisor;
 
     @Value("${telegram.bot-token:}")
     private String token;
 
-    public TelegramBot(ChatModel chatModel, CreditConversation credit) {
+    public TelegramBot(ChatModel chatModel, CreditConversation credit, AdvisorQueries advisor) {
         this.chatClient = ChatClient.builder(chatModel)
                 .defaultSystem("Tu aides à comprendre les services E-Bank. Pour déposer un crédit utilise /credit. Ne donne aucune donnée bancaire privée.")
                 .build();
         this.credit = credit;
+        this.advisor = advisor;
     }
 
     @Override
@@ -68,7 +70,8 @@ public class TelegramBot implements ApplicationRunner {
                     String text = (String) message.get("text");
                     if (!"private".equals(((Map<String,Object>) message.get("chat")).get("type"))) continue;
 
-                    String answer = credit.handle(chatId.toString(), text);
+                    String answer = advisor.handle(chatId.toString(), text);
+                    if (answer == null) answer = credit.handle(chatId.toString(), text);
                     try {
                         if (answer == null) answer = chatClient.prompt()
                                 .user(text)

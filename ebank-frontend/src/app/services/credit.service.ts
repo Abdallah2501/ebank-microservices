@@ -12,6 +12,7 @@ export class CreditService {
   all() { return this.http.get<Credit[]>(this.url); }
   create(amount:number,months:number) { return this.http.post<Credit>(this.url,{amount,months}); }
   link() { return this.http.post<{code:string}>(this.url+'/telegram-link',{}); }
+  advisorLink() { return this.http.post<{code:string}>(this.url+'/telegram-advisor-link',{}); }
   decide(ref:string,status:string,reason:string) { return this.http.patch<Credit>(this.url+'/'+encodeURIComponent(ref),{status,reason}); }
   dashboard(from:string,to:string) {
     return this.http.get<{pending:number;accepted:number;refused:number;averageSeconds:number}>(this.url+'/dashboard',
